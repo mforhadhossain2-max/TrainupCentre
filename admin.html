@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrainUp Centre — Admin Control Room</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 50: '#F0F4F8', 100: '#D9E2EC', 700: '#162F50', 800: '#0F294A', 900: '#091B33' },
+            skyaccent: { 50: '#F0F9FF', 100: '#E0F2FE', 400: '#38BDF8', 500: '#0EA5E9', 600: '#0284C7' }
+          },
+          fontFamily: { sans: ['"Hind Siliguri"', '"Inter"', 'sans-serif'], inter: ['"Inter"', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Hind Siliguri', 'Inter', sans-serif; background: #F8FAFC; color: #0F294A; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row bg-[#F8FAFC] text-navy-800">
+
+  <!-- Sidebar (Desktop) & Topbar (Mobile) -->
+  <aside class="lg:w-64 bg-navy-800 text-white flex flex-col shrink-0 lg:min-h-screen">
+    <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between lg:block">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-skyaccent-500 flex items-center justify-center shadow shrink-0">
+          <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <div class="font-bold text-base leading-tight">TrainUp Admin</div>
+          <div class="text-[11px] text-skyaccent-400">Guided by MForhad Sir</div>
+        </div>
+      </div>
+      <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-white/10">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-1 p-3 flex-1 text-xs font-semibold">
+      <button data-tab="dashboard" onclick="setTab('dashboard')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard &amp; Reports</button>
+      <button data-tab="courses" onclick="setTab('courses')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="book-open" class="w-4 h-4"></i> Course Management</button>
+      <button data-tab="upload" onclick="setTab('upload')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="upload-cloud" class="w-4 h-4"></i> Class &amp; Content Upload</button>
+      <button data-tab="categories" onclick="setTab('categories')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="folder-tree" class="w-4 h-4"></i> Categories (13)</button>
+      <button data-tab="pricing" onclick="setTab('pricing')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="tag" class="w-4 h-4"></i> Pricing &amp; Coupons</button>
+      <button data-tab="students" onclick="setTab('students')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="users" class="w-4 h-4"></i> Students &amp; Payments</button>
+      <button data-tab="settings" onclick="setTab('settings')" class="side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition"><i data-lucide="settings" class="w-4 h-4"></i> Notices &amp; App Settings</button>
+    </nav>
+
+    <div class="hidden lg:block p-4 border-t border-white/10 text-[11px] text-slate-300 space-y-2">
+      <div>No-Code Control Room v1.0</div>
+      <button onclick="exportBackup()" class="w-full py-2 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup Data (JSON)
+      </button>
+      <label class="w-full py-2 px-3 rounded-lg bg-skyaccent-500/20 hover:bg-skyaccent-500/30 text-skyaccent-100 font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import / Restore JSON
+        <input type="file" accept=".json,application/json" onchange="importBackup(this)" class="hidden" />
+      </label>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sticky top-0 z-30">
+      <div>
+        <h1 id="page-title" class="font-bold text-base sm:text-lg text-navy-800">Dashboard &amp; Reports</h1>
+        <p class="text-[11px] text-slate-500 hidden sm:block">TrainUp Centre • Learn Skills. Build Your Future.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="cloud-status-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Local Mode</span>
+        <button onclick="syncAdminFromCloud(true)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-navy-800 text-xs font-bold flex items-center gap-1 transition" title="Refresh from Supabase">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-skyaccent-500"></i>
+        </button>
+        <button onclick="setTab('courses'); openCourseModal()" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4 text-skyaccent-400"></i> নতুন কোর্স তৈরি
+        </button>
+        <button onclick="setTab('upload')" class="px-3.5 py-2 rounded-xl bg-skyaccent-500 hover:bg-skyaccent-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="upload" class="w-4 h-4"></i> ক্লাস আপলোড
+        </button>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main id="admin-main" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6"></main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-navy-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-slate-200"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-navy-800 text-white px-4 py-3 rounded-xl shadow-xl border border-skyaccent-400/40 flex items-center gap-2 text-xs font-semibold">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-skyaccent-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+<script>
+// ===================== PERSISTENT ADMIN STATE =====================
+const STORAGE_KEY = 'trainup_admin_state_v1';
+const SHARED_KEY = 'trainup_shared_lms_v1';
+// >>> PASTE YOUR SUPABASE DETAILS HERE <<<
+const SUPABASE_URL = 'https://uagbbiwohtmknctdmxra.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_cPtkSNFfKOTi-mZThjhVWg_Caq8CAqf';
+const sbHeaders = (extra = {}) => { const h = Object.assign({ 'apikey': SUPABASE_ANON_KEY }, extra); if (!SUPABASE_ANON_KEY.startsWith('sb_publishable_')) h['Authorization'] = 'Bearer ' + SUPABASE_ANON_KEY; return h; };
+const isSupabaseReady = () => SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_SUPABASE');
+
+const defaultData = {
+  tab: 'dashboard',
+  selectedCourseId: 'c1',
+  settings: {
+    brandName: 'TrainUp Centre',
+    tagline: 'Learn Skills. Build Your Future.',
+    guidedBy: 'MForhad Sir',
+    gatewayMode: 'Direct bKash',
+    bkashNumber: '01722312314',
+    watermarkEnabled: true
+  },
+  categories: [
+    'Computer Basic', 'MS Word', 'MS Excel', 'PowerPoint', 'Spoken English',
+    'Korean Learning', 'Class 8 English', 'Class 8 Mathematics',
+    'SSC Mathematics', 'SSC English', 'HSC English', 'HSC ICT', 'Learning Extra'
+  ],
+  courses: [
+    {
+      id: 'c1', title: 'Complete Computer Basic', category: 'Computer Basic', price: 500, isFree: false,
+      published: true, accessDays: 365, allowDownload: true,
+      description: 'শূন্য থেকে কম্পিউটার অপারেটিং, ইন্টারনেট ও অফিস সেটআপ।',
+      classes: [
+        { id: 'cl1', title: 'Class 01: Introduction', video: 'intro_comp.mp4', audio: 'intro_audio.mp3', pdf: 'class01_notes.pdf', ppt: 'class01_slides.pptx', lessonPrice: 0, pdfPrice: 50, allowDownload: true, expiry: '2027-12-31' },
+        { id: 'cl2', title: 'Class 02: Basic Concepts', video: 'windows_os.mp4', audio: 'windows_audio.mp3', pdf: 'class02_notes.pdf', ppt: 'class02_slides.pptx', lessonPrice: 100, pdfPrice: 50, allowDownload: true, expiry: '2027-12-31' }
+      ]
+    },
+    {
+      id: 'c2', title: 'Excel Full Course', category: 'MS Excel', price: 700, isFree: false,
+      published: true, accessDays: 365, allowDownload: false,
+      description: 'ফর্মুলা, VLOOKUP, পিভট টেবিল ও অফিসিয়াল ড্যাশবোর্ড।',
+      classes: [
+        { id: 'cl3', title: 'Class 01: Excel Interface & Cells', video: 'excel_01.mp4', audio: 'excel_01.mp3', pdf: 'excel_01.pdf', ppt: 'excel_01.pptx', lessonPrice: 150, pdfPrice: 100, allowDownload: false, expiry: '2027-12-31' }
+      ]
+    },
+    {
+      id: 'c3', title: 'Spoken English Complete', category: 'Spoken English', price: 800, isFree: false,
+      published: true, accessDays: 365, allowDownload: true,
+      description: 'দৈনন্দিন কথোপকথন ও ইন্টারভিউ ইংলিশ।',
+      classes: []
+    },
+    {
+      id: 'c4', title: 'HSC ICT Foundation', category: 'HSC ICT', price: 0, isFree: true,
+      published: true, accessDays: 365, allowDownload: true,
+      description: 'সংখ্যা পদ্ধতি, লজিক গেট ও HTML-এর ফ্রি কোর্স।',
+      classes: []
+    }
+  ],
+  coupons: [
+    { id: 'cp1', code: 'TRAINUP20', discount: 20, active: true },
+    { id: 'cp2', code: 'EID50', discount: 50, active: false }
+  ],
+  students: [
+    { id: 'TU-041', name: 'তানভীর আহমেদ', phone: '01711-000412', courses: ['Complete Computer Basic', 'HSC ICT Foundation'], totalPaid: 500, status: 'Active' },
+    { id: 'TU-042', name: 'রাফিয়া ইসলাম', phone: '01812-334455', courses: ['Excel Full Course'], totalPaid: 700, status: 'Active' },
+    { id: 'TU-043', name: 'মাহমুদুল হাসান', phone: '01915-778899', courses: ['Spoken English Complete'], totalPaid: 640, status: 'Active' }
+  ],
+  payments: [
+    { id: 'TXN-90412', student: 'তানভীর আহমেদ', course: 'Complete Computer Basic', method: 'bKash', amount: 500, date: '2026-12-08', status: 'Verified' },
+    { id: 'TXN-90418', student: 'রাফিয়া ইসলাম', course: 'Excel Full Course', method: 'Nagad', amount: 700, date: '2026-12-09', status: 'Verified' },
+    { id: 'TXN-90425', student: 'মাহমুদুল হাসান', course: 'Spoken English Complete', method: 'bKash', amount: 640, date: '2026-12-10', status: 'Verified' }
+  ],
+  notices: [
+    'নতুন MS Excel ও Spoken English ব্যাচে ২০% ছাড়! কুপন: TRAINUP20',
+    'শুক্রবার রাত ৯টায় MForhad Sir-এর লাইভ ক্লাস।'
+  ]
+};
+
+let adminState = JSON.parse(JSON.stringify(defaultData));
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) adminState = JSON.parse(saved);
+} catch (e) {}
+if (!adminState.settings) adminState.settings = {};
+if (!adminState.settings.bkashNumber) adminState.settings.bkashNumber = '01722312314';
+if (!Array.isArray(adminState.approvedEnrollments)) adminState.approvedEnrollments = [];
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(adminState));
+    const sharedPayload = {
+      updatedAt: Date.now(),
+      settings: adminState.settings,
+      categories: adminState.categories,
+      courses: adminState.courses,
+      coupons: adminState.coupons,
+      notices: adminState.notices,
+      payments: adminState.payments,
+      approvedEnrollments: adminState.approvedEnrollments || []
+    };
+    localStorage.setItem(SHARED_KEY, JSON.stringify(sharedPayload));
+    if (isSupabaseReady()) {
+      fetch(SUPABASE_URL + '/rest/v1/trainup_config', {
+        method: 'POST',
+        headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify({ id: 'main', data: sharedPayload, updated_at: new Date().toISOString() })
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+async function syncAdminFromCloud(showMsg) {
+  const pill = document.getElementById('cloud-status-pill');
+  if (!isSupabaseReady()) {
+    if (pill) { pill.textContent = 'Local Mode'; pill.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200'; }
+    if (showMsg) showToast('Supabase URL/Key সেট করা হয়নি (এখন Local Mode চলছে)');
+    return;
+  }
+  try {
+    const hdrs = sbHeaders();
+    const [cfgRes, payRes] = await Promise.all([
+      fetch(SUPABASE_URL + '/rest/v1/trainup_config?id=eq.main&select=data', { headers: hdrs }),
+      fetch(SUPABASE_URL + '/rest/v1/trainup_payments?select=*&order=created_at.desc', { headers: hdrs })
+    ]);
+    if (cfgRes.ok) {
+      const cfgRows = await cfgRes.json();
+      if (cfgRows.length && cfgRows[0].data) {
+        const d = cfgRows[0].data;
+        if (d.settings) adminState.settings = d.settings;
+        if (Array.isArray(d.categories)) adminState.categories = d.categories;
+        if (Array.isArray(d.courses)) adminState.courses = d.courses;
+        if (Array.isArray(d.coupons)) adminState.coupons = d.coupons;
+        if (Array.isArray(d.notices)) adminState.notices = d.notices;
+        if (Array.isArray(d.approvedEnrollments)) adminState.approvedEnrollments = d.approvedEnrollments;
+      }
+    }
+    if (payRes.ok) {
+      const payRows = await payRes.json();
+      if (Array.isArray(payRows) && payRows.length) {
+        adminState.payments = payRows.map(r => ({
+          id: r.id, student: r.student, studentId: r.student_id, courseId: r.course_id,
+          course: r.course, amount: r.amount, method: r.method,
+          senderPhone: r.sender_phone, trxId: r.trx_id, date: r.date, status: r.status
+        }));
+      }
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(adminState));
+    if (pill) { pill.textContent = 'Supabase Connected'; pill.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'; }
+    renderAdmin();
+    if (showMsg) showToast('Supabase Cloud থেকে সর্বশেষ ডাটা লোড হয়েছে!');
+  } catch (err) {
+    if (showMsg) showToast('Supabase কানেকশনে সমস্যা হয়েছে।');
+  }
+}
+
+function importBackup(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (Array.isArray(parsed.courses) && Array.isArray(parsed.categories)) {
+        adminState = Object.assign({}, adminState, parsed);
+        saveState();
+        renderAdmin();
+        showToast('ডাটা সফলভাবে ইমপোর্ট ও সিঙ্ক হয়েছে!');
+      } else {
+        showToast('সঠিক TrainUp JSON ফাইল নির্বাচন করুন।');
+      }
+    } catch (err) {
+      showToast('JSON ফাইল পড়া যায়নি।');
+    }
+    inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+window.addEventListener('storage', function(e) {
+  if (e.key === SHARED_KEY && e.newValue) {
+    try {
+      const shared = JSON.parse(e.newValue);
+      if (Array.isArray(shared.payments)) {
+        adminState.payments = shared.payments;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(adminState));
+        renderAdmin();
+      }
+    } catch (err) {}
+  }
+});
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function openModal(html) {
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+}
+
+document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+  if (e.target.id === 'modal-backdrop') closeModal();
+});
+
+function toggleMobileMenu() {
+  const nav = document.getElementById('sidebar-nav');
+  nav.classList.toggle('hidden');
+  nav.classList.toggle('flex');
+}
+
+function setTab(tab) {
+  adminState.tab = tab;
+  if (window.innerWidth < 1024) {
+    document.getElementById('sidebar-nav').classList.add('hidden');
+    document.getElementById('sidebar-nav').classList.remove('flex');
+  }
+  saveState();
+  render();
+}
+
+// ===================== VIEWS =====================
+function renderDashboard() {
+  const totalRev = adminState.payments.reduce((s, p) => s + p.amount, 0);
+  const totalClasses = adminState.courses.reduce((s, c) => s + c.classes.length, 0);
+  return `
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="text-xs text-slate-500">মোট কোর্স (Courses)</div>
+        <div class="text-2xl font-bold text-navy-800 mt-1">${adminState.courses.length}</div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="text-xs text-slate-500">মোট ক্লাস (Classes)</div>
+        <div class="text-2xl font-bold text-skyaccent-600 mt-1">${totalClasses}</div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="text-xs text-slate-500">মোট আয় (Revenue)</div>
+        <div class="text-2xl font-bold text-emerald-600 mt-1 font-inter">৳${totalRev}</div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="text-xs text-slate-500">শিক্ষার্থী (Students)</div>
+        <div class="text-2xl font-bold text-navy-800 mt-1">${adminState.students.length}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="font-bold text-sm text-navy-800 mb-3">আয় ও ভর্তি বিশ্লেষণ (Analytics)</h2>
+        <div class="relative h-64"><canvas id="revChart"></canvas></div>
+      </div>
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h2 class="font-bold text-sm text-navy-800">দ্রুত কাজ (Quick Actions)</h2>
+        <button onclick="openCourseModal()" class="w-full p-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold flex items-center justify-between">
+          <span>+ নতুন কোর্স তৈরি করুন</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <button onclick="setTab('upload')" class="w-full p-3 rounded-xl bg-skyaccent-50 hover:bg-skyaccent-100 text-navy-800 border border-skyaccent-200 text-xs font-bold flex items-center justify-between">
+          <span>ক্লাস ও Video/PDF আপলোড</span><i data-lucide="upload-cloud" class="w-4 h-4 text-skyaccent-600"></i>
+        </button>
+        <button onclick="setTab('pricing')" class="w-full p-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-navy-800 border border-slate-200 text-xs font-bold flex items-center justify-between">
+          <span>কোর্স ও PDF-এর দাম পরিবর্তন</span><i data-lucide="tag" class="w-4 h-4 text-slate-600"></i>
+        </button>
+        <button onclick="setTab('categories')" class="w-full p-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-navy-800 border border-slate-200 text-xs font-bold flex items-center justify-between">
+          <span>ক্যাটাগরি সাজানো (${adminState.categories.length}টি)</span><i data-lucide="folder-tree" class="w-4 h-4 text-slate-600"></i>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderCourses() {
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold text-navy-800">সকল কোর্স পরিচালনা (Course Management)</h2>
+        <p class="text-xs text-slate-500">কোর্স তৈরি, এডিট, পাবলিশ/ড্রাফট এবং ক্লাস ম্যানেজ করুন</p>
+      </div>
+      <button onclick="openCourseModal()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="plus" class="w-4 h-4"></i> নতুন কোর্স যোগ করুন
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${adminState.courses.map(c => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-4 shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-skyaccent-50 text-skyaccent-600 text-[11px] font-bold">${c.category}</span>
+              <button onclick="toggleCoursePublish('${c.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.published ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                ${c.published ? 'Published' : 'Draft'}
+              </button>
+            </div>
+            <h3 class="font-bold text-base text-navy-800 mt-2">${c.title}</h3>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${c.description}</p>
+            <div class="mt-3 flex items-center justify-between text-xs font-semibold">
+              <span class="text-navy-800 font-inter">${c.isFree ? 'FREE' : '৳' + c.price}</span>
+              <span class="text-slate-500">${c.classes.length} Classes • ${c.accessDays} Days</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-3 border-t border-slate-100 text-xs font-semibold">
+            <button onclick="adminState.selectedCourseId='${c.id}'; setTab('upload')" class="flex-1 py-2 rounded-xl bg-skyaccent-500 hover:bg-skyaccent-600 text-white">+ ক্লাস আপলোড</button>
+            <button onclick="openCourseModal('${c.id}')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50">Edit</button>
+            <button onclick="deleteCourse('${c.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderUpload() {
+  const course = adminState.courses.find(c => c.id === adminState.selectedCourseId) || adminState.courses[0];
+  if (!course) return `<div class="bg-white p-8 rounded-2xl text-center text-sm">প্রথমে একটি কোর্স তৈরি করুন।</div>`;
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Upload Form -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit shadow-sm">
+        <div>
+          <h2 class="font-bold text-base text-navy-800">ক্লাস ও ৪ ধরনের কনটেন্ট আপলোড</h2>
+          <p class="text-xs text-slate-500">একটি ক্লাসে Video, Audio, PDF ও PPT আলাদাভাবে যুক্ত করুন</p>
+        </div>
+
+        <form onsubmit="addClassToCourse(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">কোর্স নির্বাচন করুন</label>
+            <select onchange="adminState.selectedCourseId=this.value; saveState(); render()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold">
+              ${adminState.courses.map(c => `<option value="${c.id}" ${c.id === course.id ? 'selected' : ''}>${c.title} (${c.category})</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-semibold mb-1">ক্লাসের নাম (Lesson Title)</label>
+            <input id="cls-title" required placeholder="e.g., Class 03: Practical Learning" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <label class="block font-bold text-navy-800">1. Video Class (YouTube / Drive / MP4 Link)</label>
+              <input id="cls-video-url" type="url" placeholder="https://youtu.be/... বা Drive লিংক" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px]" />
+              <input id="cls-video" type="file" accept="video/*" class="w-full text-[11px]" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <label class="block font-bold text-navy-800">2. Audio Class (MP3 / Drive Link)</label>
+              <input id="cls-audio-url" type="url" placeholder="https://... (MP3 বা Drive লিংক)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px]" />
+              <input id="cls-audio" type="file" accept="audio/*" class="w-full text-[11px]" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <label class="block font-bold text-navy-800">3. PDF / Notes (Drive / PDF Link)</label>
+              <input id="cls-pdf-url" type="url" placeholder="https://drive.google.com/... বা PDF লিংক" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px]" />
+              <input id="cls-pdf" type="file" accept=".pdf" class="w-full text-[11px]" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <label class="block font-bold text-navy-800">4. PowerPoint (.pptx / Slides Link)</label>
+              <input id="cls-ppt-url" type="url" placeholder="https://docs.google.com/presentation/... লিংক" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px]" />
+              <input id="cls-ppt" type="file" accept=".ppt,.pptx" class="w-full text-[11px]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Lesson Price (৳)</label>
+              <input id="cls-lprice" type="number" min="0" value="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">PDF Price (৳)</label>
+              <input id="cls-pprice" type="number" min="0" value="50" class="w-full px-2.5 py-2 rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Expiry Date</label>
+              <input id="cls-expiry" type="date" value="2027-12-31" class="w-full px-2 py-2 rounded-xl border border-slate-200" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 font-semibold">
+            <input id="cls-dl" type="checkbox" checked class="accent-navy-800" /> শিক্ষার্থীদের ডাউনলোড অনুমতি দিন
+          </label>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold shadow-sm">
+            ক্লাস সেভ ও আপলোড করুন
+          </button>
+        </form>
+      </div>
+
+      <!-- Existing Classes List -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base text-navy-800">${course.title} — আপলোডকৃত ক্লাস (${course.classes.length})</h3>
+        </div>
+        ${course.classes.length ? `
+          <div class="space-y-3">
+            ${course.classes.map((cl, idx) => `
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-sm text-navy-800">${idx + 1}. ${cl.title}</div>
+                  <button onclick="deleteClass('${course.id}', '${cl.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-semibold">Delete</button>
+                </div>
+                <div class="flex flex-wrap gap-2 text-[11px]">
+                  <span class="px-2 py-0.5 rounded bg-white border border-slate-200">Video: ${cl.video || 'None'}</span>
+                  <span class="px-2 py-0.5 rounded bg-white border border-slate-200">Audio: ${cl.audio || 'None'}</span>
+                  <span class="px-2 py-0.5 rounded bg-white border border-slate-200">PDF: ${cl.pdf || 'None'}</span>
+                  <span class="px-2 py-0.5 rounded bg-white border border-slate-200">PPT: ${cl.ppt || 'None'}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 pt-1">
+                  <span>Lesson: ৳${cl.lessonPrice}</span>
+                  <span>PDF: ৳${cl.pdfPrice}</span>
+                  <span>Download: ${cl.allowDownload ? 'Allowed' : 'Blocked'}</span>
+                  <span>Expiry: ${cl.expiry}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="p-8 text-center text-xs text-slate-500">এই কোর্সে এখনো কোনো ক্লাস আপলোড করা হয়নি। বাম পাশের ফর্ম থেকে যোগ করুন।</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderCategories() {
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 h-fit shadow-sm">
+        <h3 class="font-bold text-base text-navy-800">নতুন ক্যাটাগরি যোগ করুন</h3>
+        <form onsubmit="addCategory(event)" class="space-y-3 text-xs">
+          <input id="cat-name" required placeholder="যেমন: Freelancing Guide" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 text-white font-bold">Add Category</button>
+        </form>
+      </div>
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 space-y-2.5 shadow-sm">
+        <h3 class="font-bold text-base text-navy-800">সকল ক্যাটাগরি (${adminState.categories.length}) — সাজান বা মুছুন</h3>
+        ${adminState.categories.map((cat, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between text-xs bg-slate-50/50">
+            <span class="font-bold text-navy-800">${idx + 1}. ${cat}</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="moveCategory(${idx}, -1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100">&uarr;</button>
+              <button onclick="moveCategory(${idx}, 1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100">&darr;</button>
+              <button onclick="renameCategory(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100">Edit</button>
+              <button onclick="deleteCategory(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-semibold">Delete</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderPricing() {
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+        <h3 class="font-bold text-base text-navy-800">কোর্সের দাম ও ডাউনলোড কন্ট্রোল</h3>
+        <div class="space-y-3">
+          ${adminState.courses.map(c => `
+            <div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <div class="font-bold text-navy-800">${c.title}</div>
+                <div class="text-slate-500">${c.category}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="number" min="0" value="${c.price}" onchange="updateCoursePrice('${c.id}', this.value)" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 font-inter font-bold" />
+                <button onclick="toggleCourseFree('${c.id}')" class="px-3 py-1.5 rounded-lg font-bold ${c.isFree ? 'bg-emerald-100 text-emerald-700' : 'bg-skyaccent-100 text-navy-800'}">${c.isFree ? 'FREE' : 'PAID'}</button>
+                <button onclick="toggleCourseDL('${c.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200">${c.allowDownload ? 'DL: ON' : 'DL: OFF'}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm h-fit">
+        <h3 class="font-bold text-base text-navy-800">ডিসকাউন্ট কুপন (Coupons)</h3>
+        <form onsubmit="addCoupon(event)" class="flex gap-2 text-xs">
+          <input id="cp-code" required placeholder="CODE (e.g. SAVE30)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 uppercase" />
+          <input id="cp-disc" type="number" min="1" max="90" required placeholder="%" class="w-16 px-2 py-2 rounded-xl border border-slate-200" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white font-bold">Add</button>
+        </form>
+        <div class="space-y-2">
+          ${adminState.coupons.map(cp => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+              <div><strong class="font-mono">${cp.code}</strong> — ${cp.discount}% OFF</div>
+              <button onclick="toggleCoupon('${cp.id}')" class="px-2.5 py-1 rounded-lg font-bold ${cp.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${cp.active ? 'Active' : 'Paused'}</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStudents() {
+  return `
+    <div class="space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base text-navy-800">শিক্ষার্থী তালিকা (Student Management)</h3>
+          <button onclick="exportPaymentsCSV()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Export CSV</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-4">ID</th><th class="py-2 pr-4">Name</th><th class="py-2 pr-4">Phone</th><th class="py-2 pr-4">Courses</th><th class="py-2">Paid</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${adminState.students.map(st => `
+                <tr>
+                  <td class="py-2.5 pr-4 font-mono">${st.id}</td>
+                  <td class="py-2.5 pr-4 font-bold">${st.name}</td>
+                  <td class="py-2.5 pr-4">${st.phone}</td>
+                  <td class="py-2.5 pr-4">${st.courses.join(', ')}</td>
+                  <td class="py-2.5 font-bold font-inter">৳${st.totalPaid}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-base text-navy-800">পেমেন্ট ও অনুমোদন (Direct bKash: ${adminState.settings.bkashNumber || '01722312314'})</h3>
+          <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
+            Pending: ${adminState.payments.filter(p => p.status === 'Pending').length}
+          </span>
+        </div>
+        <div class="space-y-2">
+          ${adminState.payments.map(p => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="space-y-0.5">
+                <div><strong>${p.id}</strong> • ${p.student} — <span class="font-semibold text-navy-800">${p.course}</span></div>
+                <div class="text-[11px] text-slate-500">
+                  Method: ${p.method} ${p.senderPhone ? `• Sender: <span class="font-mono font-semibold text-navy-800">${p.senderPhone}</span>` : ''} ${p.trxId ? `• TrxID: <span class="font-mono font-semibold text-navy-800">${p.trxId}</span>` : ''} • ${p.date || ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold font-inter text-navy-800">৳${p.amount}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'Verified' ? 'bg-emerald-100 text-emerald-700' : (p.status === 'Pending' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700')}">${p.status}</span>
+                ${p.status === 'Pending' ? `
+                  <button onclick="approvePayment('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">Approve &amp; Unlock</button>
+                  <button onclick="rejectPayment('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold transition">Reject</button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSettings() {
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
+        <h3 class="font-bold text-base text-navy-800">Notice Board Management</h3>
+        <form onsubmit="addNotice(event)" class="flex gap-2 text-xs">
+          <input id="notice-input" required placeholder="নতুন নোটিশ লিখুন..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white font-bold">Publish</button>
+        </form>
+        <ul class="space-y-2 text-xs">
+          ${adminState.notices.map((n, i) => `
+            <li class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <span>${n}</span>
+              <button onclick="adminState.notices.splice(${i},1); saveState(); render()" class="text-rose-600 font-bold">Remove</button>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+        <h3 class="font-bold text-base text-navy-800">App &amp; Gateway Settings</h3>
+        <form onsubmit="saveAppSettings(event)" class="space-y-3 text-xs">
+          <div><label class="block font-semibold mb-1">Brand Name</label><input id="set-brand" value="${adminState.settings.brandName}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div><label class="block font-semibold mb-1">Tagline</label><input id="set-tag" value="${adminState.settings.tagline}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div>
+            <label class="block font-semibold mb-1">Direct bKash Number (টাকা নেওয়ার নম্বর)</label>
+            <input id="set-bkash" value="${adminState.settings.bkashNumber || '01722312314'}" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Payment Mode</label>
+            <select id="set-gw" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+              <option value="Direct bKash" ${adminState.settings.gatewayMode === 'Direct bKash' ? 'selected' : ''}>Direct bKash (Manual TrxID)</option>
+              <option value="Sandbox" ${adminState.settings.gatewayMode === 'Sandbox' ? 'selected' : ''}>Sandbox (Test)</option>
+              <option value="Live" ${adminState.settings.gatewayMode === 'Live' ? 'selected' : ''}>Live (Gateway API)</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 text-white font-bold">Save Settings</button>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+// ===================== ACTIONS =====================
+function openCourseModal(editId = null) {
+  const c = editId ? adminState.courses.find(x => x.id === editId) : null;
+  openModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base text-navy-800">${c ? 'Edit Course' : 'নতুন কোর্স তৈরি করুন'}</h3>
+        <button onclick="closeModal()" class="p-1 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveCourse(event, '${editId || ''}')" class="space-y-3 text-xs">
+        <div><label class="block font-semibold mb-1">Course Name</label><input id="m-title" required value="${c ? c.title : ''}" placeholder="e.g., SSC Mathematics Full Course" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Category</label>
+            <select id="m-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+              ${adminState.categories.map(cat => `<option value="${cat}" ${c && c.category === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block font-semibold mb-1">Price (৳)</label><input id="m-price" type="number" min="0" value="${c ? c.price : 500}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+        </div>
+        <div><label class="block font-semibold mb-1">Description</label><textarea id="m-desc" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-200">${c ? c.description : ''}</textarea></div>
+        <div class="flex items-center gap-4">
+          <label class="flex items-center gap-1.5"><input id="m-free" type="checkbox" ${c && c.isFree ? 'checked' : ''} /> Free Course</label>
+          <label class="flex items-center gap-1.5"><input id="m-dl" type="checkbox" ${!c || c.allowDownload ? 'checked' : ''} /> Allow Download</label>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 text-white font-bold">Save Course</button>
+      </form>
+    </div>
+  `);
+}
+
+function saveCourse(e, editId) {
+  e.preventDefault();
+  const title = document.getElementById('m-title').value.trim();
+  const category = document.getElementById('m-cat').value;
+  const price = parseInt(document.getElementById('m-price').value || '0', 10);
+  const description = document.getElementById('m-desc').value.trim();
+  const isFree = document.getElementById('m-free').checked || price === 0;
+  const allowDownload = document.getElementById('m-dl').checked;
+
+  if (editId) {
+    const c = adminState.courses.find(x => x.id === editId);
+    if (c) Object.assign(c, { title, category, price: isFree ? 0 : price, isFree, description, allowDownload });
+    showToast('কোর্স আপডেট হয়েছে!');
+  } else {
+    const newId = 'c_' + Date.now();
+    adminState.courses.unshift({ id: newId, title, category, price: isFree ? 0 : price, isFree, published: true, accessDays: 365, allowDownload, description, classes: [] });
+    adminState.selectedCourseId = newId;
+    showToast('নতুন কোর্স তৈরি হয়েছে!');
+  }
+  closeModal();
+  saveState();
+  render();
+}
+
+function toggleCoursePublish(id) {
+  const c = adminState.courses.find(x => x.id === id);
+  if (c) { c.published = !c.published; saveState(); render(); }
+}
+
+function deleteCourse(id) {
+  adminState.courses = adminState.courses.filter(x => x.id !== id);
+  saveState();
+  render();
+  showToast('কোর্স মুছে ফেলা হয়েছে');
+}
+
+function addClassToCourse(e) {
+  e.preventDefault();
+  const course = adminState.courses.find(c => c.id === adminState.selectedCourseId);
+  if (!course) return;
+  const getFileName = (id, fallback) => {
+    const el = document.getElementById(id);
+    return (el && el.files && el.files[0]) ? el.files[0].name : fallback;
+  };
+  const getVal = (id) => (document.getElementById(id) ? document.getElementById(id).value.trim() : '');
+  course.classes.push({
+    id: 'cl_' + Date.now(),
+    title: document.getElementById('cls-title').value.trim(),
+    video: getFileName('cls-video', 'class_video.mp4'),
+    videoUrl: getVal('cls-video-url'),
+    audio: getFileName('cls-audio', 'class_audio.mp3'),
+    audioUrl: getVal('cls-audio-url'),
+    pdf: getFileName('cls-pdf', 'class_notes.pdf'),
+    pdfUrl: getVal('cls-pdf-url'),
+    ppt: getFileName('cls-ppt', 'class_slides.pptx'),
+    pptUrl: getVal('cls-ppt-url'),
+    lessonPrice: parseInt(document.getElementById('cls-lprice').value || '0', 10),
+    pdfPrice: parseInt(document.getElementById('cls-pprice').value || '0', 10),
+    expiry: document.getElementById('cls-expiry').value,
+    allowDownload: document.getElementById('cls-dl').checked
+  });
+  saveState();
+  render();
+  showToast('ক্লাস ও ৪ ধরনের কনটেন্ট যুক্ত হয়েছে!');
+}
+
+function deleteClass(courseId, classId) {
+  const c = adminState.courses.find(x => x.id === courseId);
+  if (c) { c.classes = c.classes.filter(cl => cl.id !== classId); saveState(); render(); }
+}
+
+function addCategory(e) {
+  e.preventDefault();
+  const val = document.getElementById('cat-name').value.trim();
+  if (val && !adminState.categories.includes(val)) {
+    adminState.categories.push(val);
+    saveState();
+    render();
+    showToast('নতুন ক্যাটাগরি যুক্ত হয়েছে');
+  }
+}
+
+function moveCategory(idx, dir) {
+  const t = idx + dir;
+  if (t < 0 || t >= adminState.categories.length) return;
+  [adminState.categories[idx], adminState.categories[t]] = [adminState.categories[t], adminState.categories[idx]];
+  saveState();
+  render();
+}
+
+function renameCategory(idx) {
+  openModal(`
+    <div class="p-6 space-y-4">
+      <h3 class="font-bold text-base text-navy-800">Rename Category</h3>
+      <form onsubmit="event.preventDefault(); adminState.categories[${idx}]=document.getElementById('rcat').value.trim(); closeModal(); saveState(); render();" class="space-y-3 text-xs">
+        <input id="rcat" required value="${adminState.categories[idx]}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 text-white font-bold">Save</button>
+      </form>
+    </div>
+  `);
+}
+
+function deleteCategory(idx) {
+  adminState.categories.splice(idx, 1);
+  saveState();
+  render();
+  showToast('ক্যাটাগরি মুছে ফেলা হয়েছে');
+}
+
+function updateCoursePrice(id, val) {
+  const c = adminState.courses.find(x => x.id === id);
+  if (c) { c.price = parseInt(val || '0', 10); c.isFree = c.price === 0; saveState(); showToast('মূল্য আপডেট হয়েছে'); }
+}
+
+function toggleCourseFree(id) {
+  const c = adminState.courses.find(x => x.id === id);
+  if (c) { c.isFree = !c.isFree; if (!c.isFree && c.price === 0) c.price = 500; saveState(); render(); }
+}
+
+function toggleCourseDL(id) {
+  const c = adminState.courses.find(x => x.id === id);
+  if (c) { c.allowDownload = !c.allowDownload; saveState(); render(); }
+}
+
+function addCoupon(e) {
+  e.preventDefault();
+  adminState.coupons.unshift({
+    id: 'cp_' + Date.now(),
+    code: document.getElementById('cp-code').value.trim().toUpperCase(),
+    discount: parseInt(document.getElementById('cp-disc').value, 10),
+    active: true
+  });
+  saveState();
+  render();
+  showToast('নতুন কুপন তৈরি হয়েছে');
+}
+
+function toggleCoupon(id) {
+  const cp = adminState.coupons.find(x => x.id === id);
+  if (cp) { cp.active = !cp.active; saveState(); render(); }
+}
+
+function addNotice(e) {
+  e.preventDefault();
+  adminState.notices.unshift(document.getElementById('notice-input').value.trim());
+  saveState();
+  render();
+  showToast('নোটিশ প্রকাশিত হয়েছে');
+}
+
+function saveAppSettings(e) {
+  e.preventDefault();
+  adminState.settings.brandName = document.getElementById('set-brand').value.trim();
+  adminState.settings.tagline = document.getElementById('set-tag').value.trim();
+  const bkashEl = document.getElementById('set-bkash');
+  if (bkashEl && bkashEl.value.trim()) adminState.settings.bkashNumber = bkashEl.value.trim();
+  adminState.settings.gatewayMode = document.getElementById('set-gw').value;
+  saveState();
+  showToast('সেটিংস সেভ করা হয়েছে');
+}
+
+function approvePayment(paymentId) {
+  const p = adminState.payments.find(x => x.id === paymentId);
+  if (!p) return;
+  p.status = 'Verified';
+  if (!Array.isArray(adminState.approvedEnrollments)) adminState.approvedEnrollments = [];
+  if (p.courseId && !adminState.approvedEnrollments.some(e => e.courseId === p.courseId && e.trxId === p.trxId)) {
+    adminState.approvedEnrollments.push({ courseId: p.courseId, studentId: p.studentId || '', trxId: p.trxId || p.id });
+  }
+  if (isSupabaseReady()) {
+    fetch(SUPABASE_URL + '/rest/v1/trainup_payments?id=eq.' + encodeURIComponent(paymentId), {
+      method: 'PATCH',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status: 'Verified' })
+    }).catch(() => {});
+  }
+  saveState();
+  renderAdmin();
+  showToast('পেমেন্ট অনুমোদিত হয়েছে এবং শিক্ষার্থীর কোর্স আনলক হয়েছে!');
+}
+
+function rejectPayment(paymentId) {
+  const p = adminState.payments.find(x => x.id === paymentId);
+  if (!p) return;
+  p.status = 'Rejected';
+  if (isSupabaseReady()) {
+    fetch(SUPABASE_URL + '/rest/v1/trainup_payments?id=eq.' + encodeURIComponent(paymentId), {
+      method: 'PATCH',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status: 'Rejected' })
+    }).catch(() => {});
+  }
+  saveState();
+  renderAdmin();
+  showToast('পেমেন্ট রিকোয়েস্ট বাতিল করা হয়েছে।');
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(adminState, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'trainup_admin_backup.json';
+  a.click();
+  showToast('ব্যাকআপ JSON ডাউনলোড হয়েছে');
+}
+
+function exportPaymentsCSV() {
+  const rows = [['ID', 'Student', 'Course', 'Method', 'Amount', 'Date', 'Status']];
+  adminState.payments.forEach(p => rows.push([p.id, p.student, p.course, p.method, p.amount, p.date, p.status]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'trainup_payments.csv';
+  a.click();
+  showToast('পেমেন্ট রিপোর্ট CSV ডাউনলোড হয়েছে');
+}
+
+// ===================== RENDER =====================
+let chartRef = null;
+function render() {
+  const titles = {
+    dashboard: 'Dashboard & Reports',
+    courses: 'Course Management',
+    upload: 'Class & 4-Format Content Upload',
+    categories: 'Category Management',
+    pricing: 'Pricing & Coupon Control',
+    students: 'Students & Payments',
+    settings: 'Notices & App Settings'
+  };
+  document.getElementById('page-title').textContent = titles[adminState.tab] || 'Admin Panel';
+
+  const main = document.getElementById('admin-main');
+  if (adminState.tab === 'dashboard') main.innerHTML = renderDashboard();
+  else if (adminState.tab === 'courses') main.innerHTML = renderCourses();
+  else if (adminState.tab === 'upload') main.innerHTML = renderUpload();
+  else if (adminState.tab === 'categories') main.innerHTML = renderCategories();
+  else if (adminState.tab === 'pricing') main.innerHTML = renderPricing();
+  else if (adminState.tab === 'students') main.innerHTML = renderStudents();
+  else if (adminState.tab === 'settings') main.innerHTML = renderSettings();
+
+  document.querySelectorAll('.side-btn').forEach(btn => {
+    const active = btn.getAttribute('data-tab') === adminState.tab;
+    btn.className = `side-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition ${active ? 'bg-skyaccent-500 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`;
+  });
+
+  lucide.createIcons();
+
+  if (adminState.tab === 'dashboard') {
+    const canvas = document.getElementById('revChart');
+    if (canvas && typeof Chart !== 'undefined') {
+      if (chartRef) chartRef.destroy();
+      chartRef = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          datasets: [{ label: 'Revenue (৳)', data: [14000, 19500, 23000, 28500, 34000, 41200], backgroundColor: '#0EA5E9', borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+  }
+}
+
+window.addEventListener('load', render);
+</script>
+</body>
+</html>
